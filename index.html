@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polaris Crafts</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Arial,sans-serif;background:#faf7f2;color:#222}
+header{background:#1b2a49;color:#fff;padding:22px 16px;text-align:center}
+header h1{font-size:28px;letter-spacing:1px}
+header p{opacity:.8;margin-top:6px;font-size:14px}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0001;cursor:pointer}
+.card img{width:100%;height:220px;object-fit:cover;background:#eee}
+.card .info{padding:12px}
+.price{font-weight:700;color:#c0392b}
+.old{text-decoration:line-through;color:#888;margin-left:6px;font-size:13px}
+.badge{background:#27ae60;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px;margin-left:6px}
+.stars{color:#f5a623;font-size:14px}
+.btn{display:inline-block;background:#1b2a49;color:#fff;border:0;padding:12px 18px;border-radius:8px;font-size:15px;cursor:pointer;text-decoration:none}
+.btn.green{background:#25d366}
+#detail,#orderBox{display:none}
+.detail img{width:100%;max-height:420px;object-fit:contain;background:#fff;border-radius:12px}
+label{display:block;margin-top:10px;font-weight:600}
+input,select,textarea{width:100%;padding:10px;margin-top:4px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+footer{background:#1b2a49;color:#fff;margin-top:30px;padding:20px 16px;text-align:center;line-height:2}
+footer a{color:#9ad1ff;margin:0 8px}
+.note{background:#fff3cd;padding:10px;border-radius:8px;margin:12px 0;font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Polaris Crafts</h1>
+<p>হাতে বানানো গিফট ফ্রেম ও আর্ট</p>
+</header>
+
+<div class="wrap">
+
+<!-- প্রোডাক্ট তালিকা -->
+<div id="list">
+<div class="note">ঢাকার ভেতরে ও বাইরে সব জায়গায় ডেলিভারি দেওয়া হয়।</div>
+<div class="grid" id="grid"></div>
+</div>
+
+<!-- প্রোডাক্টের বিস্তারিত -->
+<div id="detail" class="detail"></div>
+
+<!-- অর্ডার ফর্ম -->
+<div id="orderBox">
+<button class="btn" onclick="backToDetail()">← ফিরে যান</button>
+<h2 style="margin-top:14px">অর্ডার করুন</h2>
+<p id="orderSummary" style="margin:8px 0"></p>
+<label>আপনার নাম</label><input id="cName">
+<label>ফোন নম্বর</label><input id="cPhone" type="tel">
+<label>ঠিকানা</label><textarea id="cAddr" rows="3"></textarea>
+<label>এলাকা</label>
+<select id="cZone"><option>ঢাকার ভেতরে</option><option>ঢাকার বাইরে</option></select>
+<label>পরিমাণ</label><input id="cQty" type="number" min="1" value="1">
+<label>কিছু বলার থাকলে</label><textarea id="cNote" rows="2"></textarea>
+<br><br>
+<button class="btn green" onclick="sendWhatsApp()">WhatsApp এ অর্ডার পাঠান</button>
+<button class="btn" onclick="sendMessenger()">Messenger এ পাঠান</button>
+</div>
+
+</div>
+
+<footer id="footer"></footer>
+
+<script>
+/* ================= SETTINGS: এখানে আপনার তথ্য বসান ================= */
+var SETTINGS = {
+  shopName: "Polaris Crafts",
+  whatsapp: "8801XXXXXXXXX",          // দেশের কোড সহ, + বা স্পেস ছাড়া
+  personalPhone: "01XXXXXXXXX",
+  messengerLink: "https://m.me/YOUR_PAGE",
+  facebookPage: "https://facebook.com/YOUR_PAGE",
+  email: "you@example.com",
+  youtube: ""                         // পরে বসালে বাটন দেখা যাবে
+};
+
+/* ================= PRODUCTS: প্রোডাক্ট এখানে যোগ করুন ================= */
+var PRODUCTS = [
+  {
+    id: 1,
+    name: "Chainsaw Man কাট-আউট ফ্রেম",
+    price: 350,
+    oldPrice: 450,
+    rating: 4.5,
+    size: "A5",
+    stock: 1,
+    image: "IMAGE_LINK_HERE",
+    desc: "হাতে কাটা থ্রিডি কাট-আউট আর্ট।"
+  },
+  {
+    id: 2,
+    name: "Luffy থ্রিডি অ্যানিমে ফ্রেম",
+    price: 400,
+    oldPrice: 0,
+    rating: 5,
+    size: "A4",
+    stock: 1,
+    image: "IMAGE_LINK_HERE",
+    desc: "ফ্রেমের বাইরে বেরিয়ে আসা কাট-আউট।"
+  }
+];
+/* ===================================================================== */
+
+var current = null;
+
+function stars(r){
+  var s="";
+  for(var i=1;i<=5;i++){ s += i<=Math.round(r) ? "★" : "☆"; }
+  return s;
+}
+
+function discount(p){
+  if(p.oldPrice && p.oldPrice>p.price){
+    return Math.round((p.oldPrice-p.price)*100/p.oldPrice);
+  }
+  return 0;
+}
+
+function priceHTML(p){
+  var h='<span class="price">৳'+p.price+'</span>';
+  if(discount(p)>0){
+    h+='<span class="old">৳'+p.oldPrice+'</span><span class="badge">-'+discount(p)+'%</span>';
+  }
+  return h;
+}
+
+function renderList(){
+  var g=document.getElementById("grid");
+  g.innerHTML="";
+  PRODUCTS.forEach(function(p){
+    var d=document.createElement("div");
+    d.className="card";
+    d.onclick=function(){ showDetail(p.id); };
+    d.innerHTML='<img src="'+p.image+'" alt="'+p.name+'">'+
+      '<div class="info"><div>'+p.name+'</div>'+
+      '<div class="stars">'+stars(p.rating)+'</div>'+
+      '<div>'+priceHTML(p)+'</div></div>';
+    g.appendChild(d);
+  });
+}
+
+function showDetail(id){
+  current = PRODUCTS.filter(function(x){return x.id===id;})[0];
+  var p=
